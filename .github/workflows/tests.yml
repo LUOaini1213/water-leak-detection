@@ -18,5 +18,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: "Check README is rendered from results/"
         run: python scripts/render_readme.py --check
+      - name: "Check the mutation report still matches the mutants and the test count"
+        run: python scripts/mutation_test.py --check
       - name: "Run tests (offline: committed fixtures and results, raw data absent)"
         run: python -m pytest -q

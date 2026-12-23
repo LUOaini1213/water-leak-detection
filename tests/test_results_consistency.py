@@ -1,8 +1,14 @@
 """Internal consistency of the committed results files."""
+import re
+
 import pandas as pd
 import pytest
 
 from conftest import RESULTS, ROOT, load_json
+
+# drive letters with either slash (also JSON-escaped), Git Bash, macOS and Linux home folders
+_SEP = r"(?:/|\\{1,2})"
+LOCAL_PATH = re.compile(rf"(?<![A-Za-z])[A-Za-z]:{_SEP}\w|{_SEP}(?:Users|home){_SEP}\w", re.IGNORECASE)
 
 
 def test_detection_counts_add_up():
@@ -49,6 +55,24 @@ def test_water_balance_identities():
         assert w["hours"] == 8760.0
 
 
+def test_first_screen_statements_hold():
+    """The comparisons the README puts in words, not only the numbers next to them."""
+    det = load_json("detection_summary.json")["methods"]
+    chk = load_json("evaluation_checks.json")
+    cusum, blind = det["pressure_cusum"]["eval_2019"], chk["schedule_same_alarms"]
+    assert blind["n_alarms"] == cusum["n_alarms"]
+    assert chk["schedule_weekly"]["mean_detected"] > cusum["detected"] - 1
+    assert cusum["false_positives"] < blind["mean_false_positives"]
+    assert blind["min_median_delay_h"] < cusum["median_delay_h"] < blind["mean_median_delay_h"]
+    assert round(blind["mean_detected_area_aware"]) == det["pressure_cusum"]["eval_2019_area_aware"]["detected"]
+    chosen, fourth = chk["top_settings"]["mnf_threshold"][0], chk["top_settings"]["mnf_threshold"][3]
+    assert chosen["detected"] == det["mnf_threshold"]["eval_2019"]["detected"]
+    assert 0 <= chosen["f1_2018"] - fourth["f1_2018"] < 0.01
+    assert fourth["detected"] >= cusum["detected"] - 1 and fourth["n_alarms"] < cusum["n_alarms"]
+    score = load_json("battledim_score.json")
+    assert score["total_score_eur"] < score["random_pipes_same_times"]["mean_score_eur"]
+
+
 def test_localisation_and_battledim():
     loc = load_json("localisation.json")
     assert loc["hit_at_1"] <= loc["hit_at_3"] <= loc["hit_at_5"] <= loc["n"]
@@ -77,9 +101,14 @@ def test_figures_exist():
 
 
 def test_no_absolute_paths_or_personal_strings_in_repo():
-    bad = []
-    for path in list((ROOT / "results").glob("*.json")) + list((ROOT / "results").glob("*.csv")) + [ROOT / "README.md"]:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        if "C:\\" in text or "C:/" in text or "/Users/" in text:
-            bad.append(path.name)
-    assert bad == []
+    files = [ROOT / "README.md", ROOT / "data" / "manifest.json"]
+    for folder in ("results", "docs", "src", "scripts", "tests", ".github"):
+        files += [p for p in (ROOT / folder).rglob("*") if p.suffix in (".json", ".csv", ".md", ".py", ".yml", ".yaml")]
+    assert len(files) > 30
+    assert [p.name for p in files if LOCAL_PATH.search(p.read_text(encoding="utf-8", errors="ignore"))] == []
+
+
+@pytest.mark.parametrize("parts", [("C:", "Users", "x"), ("d:", "data"), ("", "c", "Users", "x"), ("", "home", "x", "y")])
+@pytest.mark.parametrize("sep", ["/", "\\", "\\\\"])
+def test_local_path_pattern_catches_windows_and_unix_forms(parts, sep):
+    assert LOCAL_PATH.search("see " + sep.join(parts))

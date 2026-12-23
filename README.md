@@ -4,20 +4,29 @@ Reproducible leak detection, water-balance and metering analytics on the public,
 
 > **Personal project on public data.** This is a self-directed study project by LUOaini1213 (MSc Civil Engineering, Transport, NUS). It uses a simulated benchmark network published for research. It is not affiliated with, endorsed by or based on the methods or data of PUB or any other water utility, and the author has not worked for a water utility.
 
+## What was found
+
+Built: a water balance, three leak detectors, sensor-level localisation, a port of the official scorer and meter-data checks, all on the simulated L-Town network.
+
+- **Water balance works on this data.** In the area where most consumers are metered, the estimated 2019 leakage is within 0.07 m³/h of the labelled 14.62 m³/h.
+- **Leak detection is only modestly better than not looking.** The pressure detector finds 19 of 19 leak onsets in 2019, but alarms raised blindly once a week also find 18 to 19 of 19 under the same lenient matching rule. What it adds over a blind schedule with the same 70 alarms is fewer false alarms (5 against 11.7) and a median delay below the average blind one (38 h against 62 h; single blind schedules get 33 to 92 h depending on the start time).
+- **It does not clearly beat a night-flow threshold.** The tuned baseline finds 12 of 19, but a baseline setting that scored almost the same on 2018 finds 18 with 5 false alarms in 37 alarms.
+- **Reporting pipes from it does not work.** Its official BattLeDIM score, 123,563 EUR, is below the 212,956 EUR that random pipes at the same alarm times score on average.
+
 ## Why this project
 
 Water utilities track losses with a water balance, watch minimum night flow (MNF), and increasingly use smart meters. In Singapore, PUB's Smart Water Meter Programme moves from manual meter reads to readings transmitted automatically every day, with a customer portal that alerts users to suspected leaks ([PUB press release](https://www.pub.gov.sg/Resources/News-Room/PressReleases/2021/04/PUB-appoints-SP-Services-to-install-Singapore)). This repository practises the analyses that kind of data supports, on a benchmark where the true leaks are known so every claim can be checked:
 
 - an IWA-style **water balance** and **MNF** analysis per supply area, compared with the labelled leak outflow;
 - **leak detectors** compared against a simple MNF baseline, tuned on 2018 only and evaluated on the held-out year 2019;
-- rough **sensor-level localisation** and the **official BattLeDIM score** (independent Python re-implementation, checked against the organisers' published reports);
+- rough **sensor-level localisation** and the **official BattLeDIM score** (Python port of the organisers' MATLAB code, checked against the organisers' published reports);
 - **AMR metering analytics**: data-quality checks, consumption profiles and night-use screening.
 
-Every number in this README is rendered from a file in [`results/`](results/) written by [`scripts/run_pipeline.py`](scripts/run_pipeline.py); a test re-renders the README and fails if any number differs.
+Every number in this README is rendered from a file in [`results/`](results/) written by [`scripts/run_pipeline.py`](scripts/run_pipeline.py) (the test counts by [`scripts/mutation_test.py`](scripts/mutation_test.py)); a test re-renders the README and fails if any number differs.
 
 ## The benchmark in one paragraph
 
-L-Town has 782 junctions and 905 pipes, 33 pressure sensors, 3 flow sensors and 82 AMR customer meters, all sampled every 5 minutes (105120 samples per year, 0 missing values). Reading the network topology gives three supply areas: area A (fed from two reservoirs through flow-metered pipes p227 and p235; 29 pressure sensors), area B (fed from A through a pressure-reducing valve; 1 sensor) and area C (a hilly zone supplied only by tank T1, which PUMP_1 fills from area A; 3 pressure sensors and AMR meters on 82 of its 92 consumer nodes). 14 leaks start in the training year 2018 and 19 new leaks start in the evaluation year 2019 (9 abrupt bursts, 10 slowly growing "incipient" leaks; 17 in areas A/B, 2 in area C). Another 4 leaks start in 2018 and are never repaired, so 2019 always has several leaks running.
+L-Town has 782 junctions and 905 pipes, 33 pressure sensors, 3 flow sensors and 82 AMR customer meters, all sampled every 5 minutes (105120 samples per year, 0 missing values). Reading the network topology gives three supply areas: area A (fed from two reservoirs through flow-metered pipes p227 and p235; 29 pressure sensors), area B (fed from A through a pressure-reducing valve; 1 sensor) and area C (a hilly zone supplied only by tank T1, which PUMP_1 fills from area A; 3 pressure sensors and AMR meters on 82 of its 92 consumer nodes). 14 leaks start in the training year 2018 and 19 new leaks start in the evaluation year 2019 (9 abrupt bursts, 10 slowly growing "incipient" leaks; 17 in areas A/B, 2 in area C). Of the 2018 leaks, 4 are never repaired, so 2019 always has several leaks running.
 
 ## Results
 
@@ -43,7 +52,7 @@ Area C is a closed balance: inflow = pump flow minus the change in tank storage,
 | Whole network: estimated losses as % of input | 13.12 | 30.14 |
 | Whole network: true leak outflow as % of input | 12.65 | 29.76 |
 
-- The area-C metered balance recovers the true leak outflow to within 0.07 m³/h in 2019 (0.08 m³/h in 2018); the daily series tracks the labels closely (figure below). This is what full AMR coverage of a district buys.
+- The area-C metered balance recovers the true leak outflow to within 0.07 m³/h in 2019 (0.08 m³/h in 2018); the daily series tracks the labels closely (figure below). This is what metering most consumers of a district buys in a simulation, where the meters and the nominal demands of the few unmetered consumers are close to exact.
 - For areas A and B the MNF method (night leakage = MNF minus estimated legitimate night use, scaled to a day with a night-day factor of 23.8 h from the average zone pressure, leakage exponent N1 = 0.5) is off by 0.18 m³/h in 2019 and the top-down balance by 0.87 m³/h. Both are far closer than the stated uncertainty of the nominal demands, so on real data with less accurate consumption estimates the band, not the point estimate, is the honest answer.
 - Apparent losses (meter under-registration, unauthorised use) cannot be separated: the dataset contains no information on them, so all water losses are treated as real losses.
 
@@ -59,29 +68,46 @@ Three detectors, all run causally on daily statistics; parameters chosen on 2018
 | Pressure-residual CUSUM | k = 0.5, h = 10, reference = median of the last 14 days, at least 3 needed after an alarm |
 | Area-C balance CUSUM | not tuned: k = 0.5, h = 5, reference = median of the last 7 days, at least 7 needed after an alarm |
 
-| Method | Scope | Leak onsets | Detected | Missed | False alarms | Repeat alarms | All alarms | Median delay (h) | Detected, area-aware | False alarms, area-aware | Random alarms: detected / false |
+| Method | Scope | Leak onsets | Detected | Missed | False alarms | Repeat alarms | All alarms | Median delay (h) | Detected, area-aware | False alarms, area-aware | Random alarms: detected / false / median delay (h) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| MNF threshold (baseline) | all leaks | 19 | 12 | 7 | 0 | 5 | 17 | 389.9 | 12 | 0 | 10.3 / 2.8 |
-| Pressure-residual CUSUM | all leaks | 19 | 19 | 0 | 5 | 46 | 70 | 37.8 | 17 | 6 | 16.6 / 11.8 |
-| Area-C balance CUSUM | area C leaks only | 2 | 2 | 0 | 7 | 5 | 14 | 282.5 | 2 | 7 | 1.2 / 10.6 |
+| MNF threshold (baseline) | all leaks | 19 | 12 | 7 | 0 | 5 | 17 | 389.9 | 12 | 0 | 10.3 / 2.8 / 380.0 |
+| Pressure-residual CUSUM | all leaks | 19 | 19 | 0 | 5 | 46 | 70 | 37.8 | 17 | 6 | 16.6 / 11.8 / 78.1 |
+| Area-C balance CUSUM | area C leaks only | 2 | 2 | 0 | 7 | 5 | 14 | 282.5 | 2 | 7 | 1.2 / 10.6 / 450.4 |
 
 How to read this table:
 
 - **Detected / Missed / False alarms** use the event-matching rule in [Method](#method): an alarm counts for a leak if it falls between the leak's start and 7 days after the leak reached full size. **Repeat alarms** fall inside the window of a leak that was already detected; like the official BattLeDIM scoring, they are neither hits nor false alarms, but an operator would still have to handle them.
-- Because several leaks overlap for most of 2019, a time-only rule is lenient. The last column shows what the same number of alarms placed **at random** would score (mean of 2000 simulations). The **area-aware** columns additionally require the alarm to name the right supply area (A/B or C).
+- Because several leaks overlap for most of 2019, a time-only rule is lenient. The last column shows what the same number of alarms placed **at random** would score, including the median delay (means over 2000 simulations). The **area-aware** columns additionally require the alarm to name the right supply area (A/B or C).
 - The area-C balance CUSUM watches area C only and is scored against the 2 area-C leaks; its parameters were not tuned (textbook k and h) because there are only 2 area-C leak onsets in 2018 to tune on.
 
 What the numbers say:
 
-- The pressure-residual CUSUM detects 19 of 19 leak onsets with a median delay of 37.8 h, against 12 of 19 and 389.9 h for the MNF baseline. It is much faster on abrupt bursts (table below).
-- It is **not** better on false alarms: it raises 5 false alarms and 46 repeat alarms (70 alarms in total), while the baseline raises 0 false alarms in 17 alarms. Most repeat alarms come from incipient leaks that keep growing after the detector re-baselines.
-- Compared with random alarms, the pressure CUSUM's advantage is in false alarms (5 vs 11.8 expected) and delay; its detection count (19) is only moderately above the 16.6 that the same number of random alarms would score. The baseline's 12 detections compare with 10.3 for random alarms.
+- The pressure-residual CUSUM detects 19 of 19 leak onsets with a median delay of 37.8 h, against 12 of 19 and 389.9 h for the MNF baseline. **The detection count is not evidence of skill:** at least one leak window is open for 83% of 2019, and blind alarms at fixed intervals, 52 a year, detect 18 to 19 of 19 depending on the start day (mean 19.0).
+- **The delay gap to the baseline comes mostly from the matching rule.** A hit is credited to the earliest open leak, so a prompt baseline alarm for a new burst can be booked as a very late hit on an older leak: 389.9 h is about what random alarms get (380 h). Crediting the most recent open leak instead gives the same baseline alarms 13 detections and a median delay of 40.0 h, with 6 abrupt bursts instead of 3 (p331, p142, p426 are "missed" below only because of the rule); the pressure detector stays at 37.8 h. Each median covers only the leaks that method detected.
+- **The baseline's low count depends on which grid point wins.** Several MNF settings score nearly the same on 2018 and behave very differently on 2019 (second table below). The fourth-ranked one (F1 0.824 against 0.833 on 2018) detects 18 of 19 with 5 false alarms, 37 alarms in total and a median delay of 45.8 h.
+- The pressure detector is **not** better than the baseline on false alarms: it raises 5 false alarms and 46 repeat alarms (70 alarms in total), while the baseline raises 0 false alarms in 17 alarms. Most repeat alarms fall in the windows of incipient leaks, which keep growing after the detector re-baselines.
+- Compared with random alarms, the pressure CUSUM's advantage is in false alarms (5 vs 11.8 expected) and delay (37.8 h vs 78.1 h); its detection count (19) is only moderately above the 16.6 that the same number of random alarms would score. The baseline's 12 detections compare with 10.3 for random alarms.
 - The area-C balance CUSUM catches 2 of 2 area-C leaks (the abrupt one after 10.9 h) but raises 7 false alarms in 2019 against 0 in 2018: leak outflow depends on pressure, so the day-to-day noise of the balance grows with the amount of leakage, and a noise scale estimated in 2018 is too small for 2019.
 
 | Method | Abrupt detected | Abrupt median delay (h) | Incipient detected | Incipient median delay (h) |
 |---|---|---|---|---|
 | MNF threshold (baseline) | 3 of 9 | 11.5 | 9 of 10 | 543.3 |
 | Pressure-residual CUSUM | 9 of 9 | 13.8 | 10 of 10 | 57.7 |
+
+The five best-ranked 2018 settings of each detector, all run on 2019 (the first of each is the chosen one; the others are shown to test the comparison, not to pick a better one):
+
+| Method | Setting | F1 on 2018 | Detected in 2019 | False alarms | All alarms | Median delay (h) |
+|---|---|---|---|---|---|---|
+| MNF threshold (baseline) | delta A+B 20, delta C 8, reference 3/1 days | 0.833 | 12 | 0 | 17 | 389.9 |
+| MNF threshold (baseline) | delta A+B 20, delta C off, reference 3/1 days | 0.833 | 11 | 0 | 16 | 403.8 |
+| MNF threshold (baseline) | delta A+B 25, delta C 8, reference 3/1 days | 0.833 | 5 | 0 | 5 | 944.1 |
+| MNF threshold (baseline) | delta A+B 5, delta C 8, reference 7/7 days | 0.824 | 18 | 5 | 37 | 45.8 |
+| MNF threshold (baseline) | delta A+B 5, delta C off, reference 7/7 days | 0.824 | 18 | 5 | 35 | 57.5 |
+| Pressure-residual CUSUM | k 0.5, h 10, reference 14/3 days | 0.875 | 19 | 5 | 70 | 37.8 |
+| Pressure-residual CUSUM | k 1, h 5, reference 14/3 days | 0.875 | 19 | 7 | 77 | 50.1 |
+| Pressure-residual CUSUM | k 1, h 5, reference 7/3 days | 0.875 | 19 | 6 | 76 | 50.1 |
+| Pressure-residual CUSUM | k 0.5, h 10, reference 7/3 days | 0.875 | 19 | 5 | 70 | 37.8 |
+| Pressure-residual CUSUM | k 2, h 5, reference 14/3 days | 0.875 | 19 | 5 | 72 | 51.9 |
 
 Per leak (delay in hours from leak start to the first matched alarm; "wrong area" marks hits that the area-aware rule rejects):
 
@@ -133,7 +159,7 @@ It works for abrupt bursts (nearest sensor ranked first for 7 of 9) and poorly f
 
 `src/leakdet/battledim.py` re-implements the competition's scoring rules (a hit needs the right time window **and** a reported pipe within 300 m; hits earn the value of the water saved at 0.8 EUR/m³ minus a distance-weighted crew cost; false alarms cost 500 EUR). Checked against the organisers' published reports, it reproduces their example totals exactly: 523,153.82 EUR for the perfect submission (official 523,153.82) and 9,547.81 EUR for their multi-detection example (official 9,547.81).
 
-Submitting every 2019 pressure-CUSUM alarm with the shortest pipe attached to its top-ranked sensor scores **123,563 EUR**, 23.6% of the perfect score: 10 hits, 33 false alarms and 27 repeats from 70 submissions, with 13 of 23 scored leaks never located. The leaderboard results are not comparable: competitors did not have the 2018 leak labels used here for tuning.
+Submitting every 2019 pressure-CUSUM alarm with the shortest pipe attached to its top-ranked sensor scores **123,563 EUR**, 23.6% of the perfect score: 10 hits, 33 false alarms and 27 repeats from 70 submissions, with 13 of 23 scored leaks never located. **This is a poor result:** the same alarm times with pipes drawn at random score 212,956 EUR on average (central 95% of 500 draws: 127,721 to 297,224; 13.8 hits), and 98% of the draws score at least as much as the detector. The detector keeps reporting the same few sensitive sensors, while spread-out guesses also reach leaks it never names, including leaks running since 2018. The leaderboard results are not comparable: competitors did not have the 2018 leak labels used here for tuning.
 
 ### Metering analytics (AMR, 2019)
 
@@ -170,7 +196,8 @@ What a metering team would check every day, on the 82 AMR meters (70 residential
 - **Simulated network.** Demands, leaks and sensors are synthetic and noise-light; the median day-to-day noise of the daily pressure residuals is 0.59 mm, which real sensors and models would not achieve. Results here are likely optimistic compared with what the same methods would achieve on a real network.
 - **2019 was looked at during development.** The evaluation script was run on 2019 several times while the pipeline was being debugged. The detector design was then fixed, and every parameter is chosen by the 2018 criterion stored in [`results/tuning_2018.json`](results/tuning_2018.json), but this is not a strictly single-shot test.
 - **Training labels.** Tuning uses the 2018 leak labels released after the competition; competitors only had a repair report. Scores are therefore not comparable with the BattLeDIM leaderboard.
-- **Lenient time-only matching.** With many overlapping leaks, random alarms already score many hits; read the detection counts next to the random-alarm and area-aware columns.
+- **Lenient matching.** With many overlapping leaks, random or evenly spaced alarms already score most hits, and naming the area does not fix it: a blind schedule that always names A/B gets 17 of 19, the same as the pressure detector. The evaluation cannot show that a given alarm was caused by the leak it is credited to.
+- **Checks added afterwards.** The blind schedule, the latest-leak crediting, the runner-up settings and the random-pipe score were added after the 2019 results were known. They test the conclusions and were not used to choose any parameter.
 - **Alarm volume.** The pressure detector raises 70 alarms in 2019 for 19 leak onsets. Grouping repeat alarms by sensor would reduce this but was not designed or tuned, so it is not claimed.
 - **Daily granularity.** Decisions are made once a day (MNF in the morning, pressure and balance at midnight), so the delay depends on when in the day a leak starts; a leak starting just after a decision waits up to a day.
 - **Localisation** is sensor-level only and weak for incipient leaks.
@@ -181,7 +208,8 @@ Python 3.11. Commands from the repository root:
 
 ```bash
 python -m venv .venv            # or: uv venv --python 3.11 .venv
-.venv/Scripts/python -m pip install -r requirements.txt   # Linux/macOS: .venv/bin/python
+source .venv/bin/activate       # Git Bash: source .venv/Scripts/activate ; PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python scripts/fetch_data.py    # downloads the CSV files from Zenodo, checks MD5 and SHA-256
 python scripts/run_pipeline.py  # writes results/ (a few minutes)
 python scripts/render_readme.py # README.md from docs/README.template.md + results/
@@ -194,7 +222,7 @@ python scripts/mutation_test.py # mutation testing of the test suite
 ```
 src/leakdet/      io, network (.inp parser, areas, distances), waterbalance, features,
                   detectors, train (tuning with training-only guard), evaluation,
-                  battledim (official scoring rules), metering
+                  sensitivity (blind-schedule, crediting and random-pipe checks), battledim (official scoring rules), metering
 scripts/          fetch_data, run_pipeline, figures, render_readme, mutation_test
 results/          every number in this README (JSON/CSV) and the figures
 tests/            pytest suite; fixtures/ holds small derived data for offline CI
@@ -204,7 +232,7 @@ docs/             README template and source list
 
 ## Quality checks
 
-84 tests pass offline in CI. The test suite was itself mutation-tested: 24 deliberate bugs were injected one at a time into the source, and the suite caught 24 of them ([`results/mutation_report.json`](results/mutation_report.json) lists each mutant and whether it survived).
+102 tests pass offline in CI. The test suite was itself mutation-tested: 26 deliberate bugs were injected one at a time into the source, and the suite caught 26 of them ([`results/mutation_report.json`](results/mutation_report.json) lists each mutant and whether it survived).
 
 ## Data, licences and sources
 

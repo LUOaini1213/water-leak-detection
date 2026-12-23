@@ -5,7 +5,8 @@ temporary directory, one exact source string is replaced, the mutated file is
 byte-compiled, and the offline test suite is run. A mutant is *killed* when
 the suite fails. The unmodified copy must pass first.
 
-Writes results/mutation_report.json.
+Writes results/mutation_report.json. ``--check`` runs no mutants: it fails if the
+committed report no longer matches the mutant list, the source or the test count.
 """
 from __future__ import annotations
 
@@ -20,13 +21,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COPY = ["src", "tests", "scripts", "results", "docs", ".github", "README.md", "LICENSE", "requirements.txt", "pyproject.toml", "data/manifest.json"]
+COPY = ["src", "tests", "scripts", "results", "docs", ".github", "README.md", "LICENSE", "LICENSES", "requirements.txt", "pyproject.toml", "data/manifest.json"]
 
 # (id, file, original text, replacement, what the bug means)
 MUTANTS = [
     ("M01", "src/leakdet/evaluation.py", "max(lk.start, lk.peak) + pd.Timedelta", "lk.start + pd.Timedelta",
      "incipient leak windows end a grace period after onset instead of after the peak"),
-    ("M02", "src/leakdet/evaluation.py", "detected[new[0].link] = t", "detected[new[-1].link] = t",
+    ("M02", "src/leakdet/evaluation.py", 'credited = new[0] if credit == "earliest" else new[-1]', "credited = new[-1]",
      "credit the latest-starting leak instead of the earliest"),
     ("M03", "src/leakdet/evaluation.py", "dup += 1\n            labels.append(\"duplicate\")",
      "fp += 1\n            labels.append(\"FP\")", "repeat alarms counted as false alarms"),
@@ -73,6 +74,10 @@ MUTANTS = [
     ("M23", "src/leakdet/features.py", "loss_c = inflow[\"C\"] - amr * (1.0 + unmetered_ratio)",
      "loss_c = inflow[\"C\"] - amr", "area-C balance ignores unmetered consumption"),
     ("M24", "src/leakdet/network.py", 'names[c] = "C"', 'names[c] = "A"', "tank zone not labelled as area C"),
+    ("M25", "src/leakdet/evaluation.py", 'credited = new[0] if credit == "earliest" else new[-1]', "credited = new[0]",
+     "latest-onset credit silently falls back to the earliest leak"),
+    ("M26", "src/leakdet/sensitivity.py", "picks = rng.integers(len(pipes), size=len(times))",
+     "picks = np.zeros(len(times), dtype=int)", "random-pipe reference always reports the same pipe"),
 ]
 
 
@@ -106,7 +111,30 @@ def summary_counts(out: str) -> dict:
     return counts
 
 
+def check() -> int:
+    """Fail when the committed report is older than the code or the tests it describes."""
+    report = json.loads((ROOT / "results" / "mutation_report.json").read_text(encoding="utf-8"))
+    problems = []
+    if [r["id"] for r in report["mutants"] if r.get("compiled")] != [m[0] for m in MUTANTS]:
+        problems.append("the report does not cover the current mutant list")
+    for mid, rel, old, _, _ in MUTANTS:
+        if (ROOT / rel).read_text(encoding="utf-8").count(old) != 1:
+            problems.append(f"{mid}: pattern not found exactly once in {rel}")
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"], cwd=ROOT, capture_output=True, text=True
+    )
+    found = re.search(r"^(\d+) tests? collected", r.stdout, flags=re.M)
+    collected = int(found.group(1)) if found else None
+    reported = report["baseline"]["passed"] + report["baseline"].get("skipped", 0)
+    if collected != reported:
+        problems.append(f"{collected} tests collected, report counted {reported}")
+    print("\n".join(problems) or f"mutation report matches {len(MUTANTS)} mutants and {collected} tests")
+    return 1 if problems else 0
+
+
 def main() -> int:
+    if "--check" in sys.argv:
+        return check()
     tmp = Path(tempfile.mkdtemp(prefix="leakdet_mut_"))
     try:
         base = tmp / "baseline"

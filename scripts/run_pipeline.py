@@ -7,7 +7,8 @@ Stages
   1. dataset summary and network areas
   2. IWA-style water balance and MNF (2018 and 2019), validated against labels
   3. residual model fit on the leak-free start of 2018; daily input table
-  4. detector tuning on 2018 only; one evaluation run on 2019
+  4. detector tuning on 2018 only; one evaluation run on 2019; checks of how far
+     that result depends on the evaluation set-up (evaluation_checks.json)
   5. sensor-level localisation and the official BattLeDIM score (Python port)
   6. AMR metering analytics
 """
@@ -37,6 +38,7 @@ from leakdet.features import build_daily_inputs, fit_residual_model, hourly_inpu
 from leakdet.io import RAW, load_leak_config, load_leak_flows, load_year, parse_sensor_lists  # noqa: E402
 from leakdet.metering import hourly_profiles, identical_share, night_use, node_category, quality_checks  # noqa: E402
 from leakdet.network import hydraulic_areas, load_network, node_distances, nominal_demand  # noqa: E402
+from leakdet.sensitivity import evaluation_checks, random_pipe_level  # noqa: E402
 from leakdet.train import CUTOFF, TRAIN_START, run_all, training_view, tune  # noqa: E402
 from leakdet.waterbalance import pattern_steps, true_leak_volumes, water_balance  # noqa: E402
 
@@ -234,6 +236,10 @@ def main() -> None:
                     "label": labels.get(a.time, ""),
                 }
             )
+    dump(
+        "evaluation_checks.json",
+        evaluation_checks(daily, tuned, alarms, leaks, sensor_area, leak_area, CUTOFF, EVAL_END),
+    )
     det["n_events_2019"] = len(events19)
     det["n_events_area_C_2019"] = len(c_events19)
     dump("detection_summary.json", det)
@@ -286,6 +292,9 @@ def main() -> None:
             "repeats": sum(r["outcome"] == "repeat" for r in sc["detections"]),
             "perfect_score_eur": sc_perfect["total_score_eur"],
             "share_of_perfect_pct": 100 * sc["total_score_eur"] / sc_perfect["total_score_eur"],
+            "random_pipes_same_times": random_pipe_level(
+                [t for _, t in subs], sc["total_score_eur"], scored, series19, net, dist_all, idx_all
+            ),
             "detections": sc["detections"],
         },
     )
