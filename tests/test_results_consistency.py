@@ -63,7 +63,7 @@ def test_first_screen_statements_hold():
     assert blind["n_alarms"] == cusum["n_alarms"]
     assert chk["schedule_weekly"]["mean_detected"] > cusum["detected"] - 1
     assert cusum["false_positives"] < blind["mean_false_positives"]
-    assert cusum["median_delay_h"] < blind["mean_median_delay_h"]
+    assert blind["min_median_delay_h"] < cusum["median_delay_h"] < blind["mean_median_delay_h"]
     assert round(blind["mean_detected_area_aware"]) == det["pressure_cusum"]["eval_2019_area_aware"]["detected"]
     chosen, fourth = chk["top_settings"]["mnf_threshold"][0], chk["top_settings"]["mnf_threshold"][3]
     assert chosen["detected"] == det["mnf_threshold"]["eval_2019"]["detected"]

@@ -8,6 +8,8 @@
     "mean_detected": 19.0,
     "mean_false_positives": 11.74,
     "mean_median_delay_h": 62.434285711772226,
+    "min_median_delay_h": 32.88761904611111,
+    "max_median_delay_h": 91.84047618583334,
     "mean_detected_area_aware": 17.0
   },
   "schedule_weekly": {
@@ -18,6 +20,8 @@
     "mean_detected": 18.98,
     "mean_false_positives": 8.72,
     "mean_median_delay_h": 87.7383333311361,
+    "min_median_delay_h": 52.71794871583333,
+    "max_median_delay_h": 123.31666666083333,
     "mean_detected_area_aware": 16.98
   },
   "latest_credit": {

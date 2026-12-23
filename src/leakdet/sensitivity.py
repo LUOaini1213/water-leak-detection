@@ -60,6 +60,8 @@ def blind_schedule(
         "mean_detected": float(det.mean()),
         "mean_false_positives": float(fp.mean()),
         "mean_median_delay_h": float(delay.mean()),
+        "min_median_delay_h": float(delay.min()),
+        "max_median_delay_h": float(delay.max()),
         "mean_detected_area_aware": float(det_area.mean()),
     }
 

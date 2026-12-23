@@ -69,6 +69,9 @@ def test_blind_schedule_on_a_known_case():
     assert r["mean_detected"] == r["min_detected"] == 2
     assert r["mean_false_positives"] == 7
     assert r["mean_median_delay_h"] == 0.0
+    two = blind_schedule(10, LEAKS, START, END, {"p0": "AB", "p1": "AB", "p2": "C"}, n_offsets=2)
+    # the second phase is 5 days later, so both leaks are found 5 days late
+    assert (two["min_median_delay_h"], two["mean_median_delay_h"], two["max_median_delay_h"]) == (0.0, 60.0, 120.0)
     assert r["mean_detected_area_aware"] == 1  # p2 is in C, the schedule always names AB
 
 
