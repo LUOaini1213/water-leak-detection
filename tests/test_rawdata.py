@@ -48,6 +48,23 @@ def test_scoring_port_on_raw_leak_series(lnet, leaks):
 
 
 @rawdata
+def test_battledim_and_random_pipe_scores_on_raw_leak_series(lnet, leaks):
+    from leakdet import battledim as bd
+    from leakdet.io import load_leak_flows
+    from leakdet.sensitivity import random_pipe_level
+
+    lf = load_leak_flows(2019, RAW)
+    series = {c: lf[c].to_numpy() for c in lf.columns}
+    ref = load_json("battledim_score.json")
+    dist, idx = bd.node_distances(lnet)
+    subs = [(d["link"], bd.T0 + pd.Timedelta(minutes=5 * d["step"])) for d in ref["detections"]]
+    scored = bd.active_leaks(leaks)
+    assert bd.score_detections(subs, scored, series, lnet, dist, idx)["total_score_eur"] == ref["total_score_eur"]
+    rnd = random_pipe_level([t for _, t in subs], ref["total_score_eur"], scored, series, lnet, dist, idx)
+    assert rnd == pytest.approx(ref["random_pipes_same_times"])
+
+
+@rawdata
 def test_daily_inputs_match_raw_mnf():
     from leakdet.io import load_year
     from leakdet.network import load_network

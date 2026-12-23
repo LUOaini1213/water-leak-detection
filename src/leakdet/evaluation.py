@@ -53,8 +53,16 @@ def match_alarms(
     start: pd.Timestamp,
     end: pd.Timestamp,
     grace_days: float = GRACE_DAYS,
+    credit: str = "earliest",
 ) -> dict:
-    """Match alarms to leak onsets in [start, end). See module docstring."""
+    """Match alarms to leak onsets in [start, end). See module docstring.
+
+    ``credit`` picks the undetected open leak a hit is credited to: the
+    ``"earliest"`` starting one (the rule used throughout) or the ``"latest"``
+    (sensitivity check only).
+    """
+    if credit not in ("earliest", "latest"):
+        raise ValueError(f"unknown credit rule: {credit}")
     events = sorted(events_in(leaks, start, end), key=lambda lk: lk.start)
     times = sorted(t for t in alarm_times if start <= t < end)
     detected: dict[str, pd.Timestamp] = {}
@@ -64,7 +72,8 @@ def match_alarms(
         cands = [lk for lk in events if lk.start <= t <= window_end(lk, grace_days)]
         new = [lk for lk in cands if lk.link not in detected]
         if new:
-            detected[new[0].link] = t
+            credited = new[0] if credit == "earliest" else new[-1]
+            detected[credited.link] = t
             tp += 1
             labels.append("TP")
         elif cands:
@@ -128,7 +137,7 @@ def chance_level(
         labels = sorted({area_of[lk.link] for lk in ev})
         weights = np.array([sum(area_of[lk.link] == lab for lk in ev) for lab in labels], dtype=float)
         weights /= weights.sum()
-    tps, fps = [], []
+    tps, fps, delays = [], [], []
     for _ in range(n_sim):
         offs = np.sort(rng.uniform(0, span, n_alarms))
         ts = [start + pd.Timedelta(seconds=float(o)) for o in offs]
@@ -140,7 +149,13 @@ def chance_level(
             r = match_by_area(al, leaks, start, end, area_of, grace_days)
         tps.append(r["detected"])
         fps.append(r["false_positives"])
-    return {"n_alarms": n_alarms, "mean_detected": float(np.mean(tps)), "mean_false_positives": float(np.mean(fps))}
+        delays.append(r["median_delay_h"])
+    return {
+        "n_alarms": n_alarms,
+        "mean_detected": float(np.mean(tps)),
+        "mean_false_positives": float(np.mean(fps)),
+        "mean_median_delay_h": float(np.nanmean(delays)) if not np.isnan(delays).all() else np.nan,
+    }
 
 
 def nearest_sensor(link: str, sensors: list[str], dist_from_sensors: np.ndarray, idx: dict[str, int], net) -> str:

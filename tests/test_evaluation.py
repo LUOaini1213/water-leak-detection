@@ -52,6 +52,26 @@ def test_match_tp_duplicate_fp_and_delay():
     assert [lab for _, lab in r["alarm_labels"]] == ["TP", "duplicate", "TP", "FP"]
 
 
+def test_latest_credit_books_a_hit_on_the_newest_open_leak():
+    r = match_alarms([day(21), day(22)], LEAKS, START, END, grace_days=30, credit="latest")
+    pl = r["per_leak"].set_index("link")
+    assert pl.loc["p2", "alarm_time"] == day(21)
+    assert pl.loc["p1", "alarm_time"] == day(22)
+    with pytest.raises(ValueError, match="credit"):
+        match_alarms([], LEAKS, START, END, credit="newest")
+
+
+def test_blind_schedule_on_a_known_case():
+    from leakdet.sensitivity import blind_schedule
+
+    # one alarm every 10 days from day 0, one phase: day 10 hits p1, days 20 and 30 fall in p2's window
+    r = blind_schedule(10, LEAKS, START, END, {"p0": "AB", "p1": "AB", "p2": "C"}, n_offsets=1)
+    assert r["mean_detected"] == r["min_detected"] == 2
+    assert r["mean_false_positives"] == 7
+    assert r["mean_median_delay_h"] == 0.0
+    assert r["mean_detected_area_aware"] == 1  # p2 is in C, the schedule always names AB
+
+
 def test_overlapping_windows_credit_earliest_start():
     r = match_alarms([day(21), day(22)], LEAKS, START, END, grace_days=30)
     pl = r["per_leak"].set_index("link")

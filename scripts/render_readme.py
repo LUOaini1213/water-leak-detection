@@ -75,7 +75,8 @@ def table_detection(results: Path) -> str:
                 "Median delay (h)": _h(e["median_delay_h"]),
                 "Detected, area-aware": a["detected"],
                 "False alarms, area-aware": a["false_positives"],
-                "Random alarms: detected / false": f"{c['mean_detected']:.1f} / {c['mean_false_positives']:.1f}",
+                "Random alarms: detected / false / median delay (h)": f"{c['mean_detected']:.1f} / "
+                f"{c['mean_false_positives']:.1f} / {_h(c['mean_median_delay_h'])}",
             }
         )
     return _md(pd.DataFrame(rows))
@@ -95,6 +96,32 @@ def table_by_kind(results: Path) -> str:
                 "Incipient median delay (h)": _h(v["incipient_median_delay_h_2019"]),
             }
         )
+    return _md(pd.DataFrame(rows))
+
+
+def table_top_settings(results: Path) -> str:
+    top = _load(results, "evaluation_checks.json")["top_settings"]
+    rows = []
+    for m in ("mnf_threshold", "pressure_cusum"):
+        for v in top[m]:
+            p = v["params"]
+            ref = f"reference {p['ref'][0]}/{p['ref'][1]} days"
+            if m == "mnf_threshold":
+                c = "off" if p["delta_C"] is None else f"{p['delta_C']:g}"
+                setting = f"delta A+B {p['delta_AB']:g}, delta C {c}, {ref}"
+            else:
+                setting = f"k {p['k']:g}, h {p['h']:g}, {ref}"
+            rows.append(
+                {
+                    "Method": METHOD_NAMES[m],
+                    "Setting": setting,
+                    "F1 on 2018": f"{v['f1_2018']:.3f}",
+                    "Detected in 2019": v["detected"],
+                    "False alarms": v["false_positives"],
+                    "All alarms": v["n_alarms"],
+                    "Median delay (h)": _h(v["median_delay_h"]),
+                }
+            )
     return _md(pd.DataFrame(rows))
 
 
@@ -224,6 +251,7 @@ TABLES = {
     "detection": table_detection,
     "by_kind": table_by_kind,
     "training": table_training,
+    "top_settings": table_top_settings,
     "per_leak": table_per_leak,
     "water_balance": table_water_balance,
     "localisation": table_localisation,

@@ -1,12 +1,12 @@
 {
   "baseline": {
     "returncode": 0,
-    "passed": 84,
-    "skipped": 4,
-    "seconds": 34.7
+    "passed": 102,
+    "skipped": 5,
+    "seconds": 53.6
   },
-  "n_mutants": 24,
-  "killed": 24,
+  "n_mutants": 26,
+  "killed": 26,
   "survived": [],
   "mutants": [
     {
@@ -16,7 +16,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 31.0,
+      "seconds": 2.6,
       "first_failing_test": "tests/test_evaluation.py::test_windows"
     },
     {
@@ -26,7 +26,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 22.0,
+      "seconds": 2.5,
       "first_failing_test": "tests/test_evaluation.py::test_overlapping_windows_credit_earliest_start"
     },
     {
@@ -36,7 +36,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 18.9,
+      "seconds": 3.4,
       "first_failing_test": "tests/test_evaluation.py::test_match_tp_duplicate_fp_and_delay"
     },
     {
@@ -46,7 +46,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 16.1,
+      "seconds": 2.5,
       "first_failing_test": "tests/test_evaluation.py::test_events_and_carry_over"
     },
     {
@@ -56,7 +56,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 17.5,
+      "seconds": 2.6,
       "first_failing_test": "tests/test_detectors.py::test_cusum_detects_drop_on_right_sensor_and_day"
     },
     {
@@ -66,7 +66,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 19.8,
+      "seconds": 2.8,
       "first_failing_test": "tests/test_detectors.py::test_cusum_detects_drop_on_right_sensor_and_day"
     },
     {
@@ -76,7 +76,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 25.8,
+      "seconds": 2.9,
       "first_failing_test": "tests/test_detectors.py::test_cusum_resets_after_alarm"
     },
     {
@@ -86,7 +86,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 22.3,
+      "seconds": 2.6,
       "first_failing_test": "tests/test_detectors.py::test_mnf_threshold_alarm_and_rearm"
     },
     {
@@ -96,7 +96,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 20.0,
+      "seconds": 2.7,
       "first_failing_test": "tests/test_detectors.py::test_mnf_threshold_reference_is_median_of_recent_days"
     },
     {
@@ -106,7 +106,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 16.0,
+      "seconds": 3.2,
       "first_failing_test": "tests/test_detectors.py::test_robust_scale"
     },
     {
@@ -116,7 +116,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 19.4,
+      "seconds": 2.4,
       "first_failing_test": "tests/test_detectors.py::test_residual_model_recovers_linear_relation"
     },
     {
@@ -126,7 +126,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 26.6,
+      "seconds": 62.6,
       "first_failing_test": "tests/test_waterbalance.py::test_area_inflows_identities"
     },
     {
@@ -136,7 +136,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 25.9,
+      "seconds": 57.2,
       "first_failing_test": "tests/test_waterbalance.py::test_daily_mnf_uses_night_window_and_hourly_means"
     },
     {
@@ -146,7 +146,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 26.1,
+      "seconds": 44.3,
       "first_failing_test": "tests/test_waterbalance.py::test_water_balance_synthetic"
     },
     {
@@ -156,7 +156,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 14.2,
+      "seconds": 2.6,
       "first_failing_test": "tests/test_battledim.py::test_exact_hit_scores_remaining_water"
     },
     {
@@ -166,7 +166,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 16.2,
+      "seconds": 2.4,
       "first_failing_test": "tests/test_battledim.py::test_neighbour_pipe_pays_distance_cost"
     },
     {
@@ -176,7 +176,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 14.7,
+      "seconds": 2.2,
       "first_failing_test": "tests/test_battledim.py::test_neighbour_pipe_pays_distance_cost"
     },
     {
@@ -186,7 +186,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 16.9,
+      "seconds": 4.0,
       "first_failing_test": "tests/test_leakage.py::test_training_view_drops_evaluation_rows_and_labels"
     },
     {
@@ -196,7 +196,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 37.3,
+      "seconds": 4.3,
       "first_failing_test": "tests/test_leakage.py::test_training_view_drops_evaluation_rows_and_labels"
     },
     {
@@ -206,7 +206,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 76.0,
+      "seconds": 10.2,
       "first_failing_test": "tests/test_leakage.py::test_tuning_is_invariant_to_evaluation_year_and_reproduces_committed"
     },
     {
@@ -216,7 +216,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 27.7,
+      "seconds": 10.7,
       "first_failing_test": "tests/test_metering.py::test_isolated_spikes_vs_level_shift"
     },
     {
@@ -226,7 +226,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 28.9,
+      "seconds": 14.4,
       "first_failing_test": "tests/test_metering.py::test_quality_checks_counts"
     },
     {
@@ -236,7 +236,7 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 29.5,
+      "seconds": 6.9,
       "first_failing_test": "tests/test_features.py::test_build_daily_inputs_synthetic"
     },
     {
@@ -246,8 +246,28 @@
       "occurrences": 1,
       "compiled": true,
       "killed": true,
-      "seconds": 39.5,
+      "seconds": 9.8,
       "first_failing_test": "tests/test_network.py::test_areas"
+    },
+    {
+      "id": "M25",
+      "file": "src/leakdet/evaluation.py",
+      "description": "latest-onset credit silently falls back to the earliest leak",
+      "occurrences": 1,
+      "compiled": true,
+      "killed": true,
+      "seconds": 2.5,
+      "first_failing_test": "tests/test_evaluation.py::test_latest_credit_books_a_hit_on_the_newest_open_leak"
+    },
+    {
+      "id": "M26",
+      "file": "src/leakdet/sensitivity.py",
+      "description": "random-pipe reference always reports the same pipe",
+      "occurrences": 1,
+      "compiled": true,
+      "killed": true,
+      "seconds": 72.6,
+      "first_failing_test": "tests/test_reproduce.py::test_random_pipe_hits_reproduced"
     }
   ]
 }

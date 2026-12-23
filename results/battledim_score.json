@@ -8,6 +8,15 @@
   "repeats": 27,
   "perfect_score_eur": 523153.82,
   "share_of_perfect_pct": 23.618789594234446,
+  "random_pipes_same_times": {
+    "n_sim": 500,
+    "central_pct": 95,
+    "mean_score_eur": 212955.94268,
+    "p2_5_score_eur": 127720.94025,
+    "p97_5_score_eur": 297224.09599999984,
+    "mean_true_positives": 13.762,
+    "share_at_least_detector_pct": 98.0
+  },
   "detections": [
     {
       "link": "p497",
